@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌈 Magic Art Machine!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap');
+
+  :root {
+    --bg: #0a0515;
+    --panel: #110a28;
+    --text: #ffffff;
+    --radius: 22px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 10px 18px;
+    background: linear-gradient(90deg, #1a0540, #0a1a50);
+    border-bottom: 3px solid #3a1a6a;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .logo { font-size: 2rem; animation: wobble 2s ease-in-out infinite; }
+  @keyframes wobble {
+    0%,100%{transform:rotate(-8deg) scale(1)}
+    50%{transform:rotate(8deg) scale(1.15)}
+  }
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 900;
+    background: linear-gradient(90deg,#ff88dd,#88eeff,#aaffaa,#ffee66);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+  .stars {
+    margin-left: auto;
+    font-size: 1.4rem;
+    animation: sparkle 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes sparkle { from{opacity:.4} to{opacity:1} }
+
+  /* ── MAIN ── */
+  .main { display: flex; flex: 1; overflow: hidden; }
+  #canvas { display: block; flex: 1; cursor: default; }
+
+  /* ── SIDEBAR ── */
+  .panel {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-left: 3px solid #3a1a6a;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px 12px;
+    gap: 16px;
+  }
+  .panel::-webkit-scrollbar { width:4px; }
+  .panel::-webkit-scrollbar-thumb { background:#3a1a6a; border-radius:4px; }
+
+  /* ── SECTION LABEL ── */
+  .label {
+    font-size: .8rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #9988cc;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  /* ── BIG BUTTONS ── */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .big-btn {
+    padding: 14px 6px 10px;
+    background: #1e1040;
+    border: 3px solid #3a2060;
+    border-radius: var(--radius);
+    color: #ddd;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: .8rem;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+    transition: transform .12s, border-color .12s, background .12s;
+    touch-action: manipulation;
+  }
+  .big-btn .emo { font-size: 2rem; display: block; margin-bottom: 4px; }
+  .big-btn:hover, .big-btn:active { transform: scale(1.08); }
+  .big-btn.active {
+    border-color: transparent;
+    color: #fff;
+    transform: scale(1.08);
+    box-shadow: 0 0 20px 4px var(--glow, #ff88dd66);
+  }
+
+  /* Per-button accent colors */
+  .btn-pink.active  { background: linear-gradient(135deg,#7a0050,#cc0088); --glow:#ff44aaaa; }
+  .btn-blue.active  { background: linear-gradient(135deg,#003070,#0066cc); --glow:#44aaff88; }
+  .btn-green.active { background: linear-gradient(135deg,#004020,#008844); --glow:#44ff8888; }
+  .btn-orange.active{ background: linear-gradient(135deg,#602000,#cc5500); --glow:#ffaa4488; }
+  .btn-purple.active{ background: linear-gradient(135deg,#400060,#9900cc); --glow:#cc44ff88; }
+  .btn-teal.active  { background: linear-gradient(135deg,#004040,#009988); --glow:#44ffee88; }
+  .btn-red.active   { background: linear-gradient(135deg,#600010,#cc2222); --glow:#ff444488; }
+  .btn-yellow.active{ background: linear-gradient(135deg,#504000,#bbaa00); --glow:#ffee4488; }
+
+  /* ── COLOR ROW ── */
+  .color-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .color-dot {
+    height: 42px;
+    border-radius: 14px;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform .12s, border-color .12s;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .color-dot:hover, .color-dot:active { transform: scale(1.18); }
+  .color-dot.active { border-color: white; transform: scale(1.18); box-shadow: 0 0 12px rgba(255,255,255,.5); }
+
+  /* ── SAVE BTN ── */
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(90deg, #cc00aa, #6600dd);
+    border: none;
+    border-radius: var(--radius);
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 1rem;
+    cursor: pointer;
+    letter-spacing: .5px;
+    touch-action: manipulation;
+    transition: transform .12s;
+  }
+  .save-btn:hover, .save-btn:active { transform: scale(1.05); box-shadow: 0 4px 24px rgba(204,0,170,.5); }
+
+  /* ── FUN FACT ── */
+  .fun-fact {
+    background: linear-gradient(135deg,rgba(100,60,200,.15),rgba(60,150,200,.1));
+    border: 2px solid rgba(150,100,255,.25);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: .75rem;
+    font-weight: 800;
+    color: #b0c8ff;
+    line-height: 1.7;
+  }
+  .fun-fact .wow { color: #ffdd55; }
+
+  /* ── MAGIC SLIDER ── */
+  .slider-wrap {
+    background: linear-gradient(135deg,rgba(120,60,220,.18),rgba(60,160,220,.12));
+    border: 2px solid rgba(160,100,255,.3);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .slider-label {
+    font-size: .85rem;
+    font-weight: 900;
+    color: #ddbbff;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .slider-label .emo { font-size: 1.3rem; }
+  .magic-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    border-radius: 9px;
+    background: linear-gradient(90deg,#5500aa,#cc00ff,#ffaaff);
+    outline: none;
+    cursor: pointer;
+  }
+  .magic-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 12px rgba(200,100,255,.9);
+    cursor: pointer;
+    border: 3px solid #cc44ff;
+  }
+  .magic-slider::-moz-range-thumb {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 12px rgba(200,100,255,.9);
+    cursor: pointer;
+    border: 3px solid #cc44ff;
+  }
+  .slider-hint {
+    font-size: .7rem;
+    color: #9988cc;
+    font-weight: 800;
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  /* ── POP ANIMATION ── */
+  @keyframes pop { 0%{transform:scale(1.08)} 40%{transform:scale(1.22)} 100%{transform:scale(1.08)} }
+  .popped { animation: pop .25s ease; }
+
+  /* ── CONFETTI burst (CSS only) ── */
+  .confetti-wrap { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:999; }
+  .confetti-piece {
+    position:absolute;
+    width:10px; height:10px;
+    border-radius:2px;
+    opacity:0;
+    animation: confettiFall 1.2s ease-in forwards;
+  }
+  @keyframes confettiFall {
+    0%  { opacity:1; transform: translateY(0) rotate(0deg) scale(1); }
+    100%{ opacity:0; transform: translateY(80vh) rotate(720deg) scale(.5); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎨</div>
+  <h1>Magic Art Machine!</h1>
+  <div class="stars">✨⭐✨</div>
+</header>
+
+<div class="main">
+  <canvas id="canvas"></canvas>
+
+  <div class="panel">
+
+    <!-- PATTERNS -->
+    <div>
+      <div class="label">🌪 Wild Patterns</div>
+      <div class="btn-grid">
+        <button class="big-btn btn-pink active" onclick="pick('attractor','lorenz',this)">
+          <span class="emo">🦋</span>Butterfly
+        </button>
+        <button class="big-btn btn-blue" onclick="pick('attractor','clifford',this)">
+          <span class="emo">🌊</span>Ocean
+        </button>
+        <button class="big-btn btn-orange" onclick="pick('attractor','dejong',this)">
+          <span class="emo">🎆</span>Fireworks
+        </button>
+        <button class="big-btn btn-teal" onclick="pick('attractor','thomas',this)">
+          <span class="emo">🍀</span>Clover
+        </button>
+      </div>
+    </div>
+
+    <!-- NATURE ART -->
+    <div>
+      <div class="label">🌿 Nature Art</div>
+      <div class="btn-grid">
+        <button class="big-btn btn-green" onclick="pick('ifs','fern',this)">
+          <span class="emo">🌿</span>Fern
+        </button>
+        <button class="big-btn btn-purple" onclick="pick('ifs','sierpinski',this)">
+          <span class="emo">🔺</span>Triangles
+        </button>
+        <button class="big-btn btn-red" onclick="pick('ifs','dragon',this)">
+          <span class="emo">🐉</span>Dragon
+        </button>
+        <button class="big-btn btn-yellow" onclick="pick('ifs','tree',this)">
+          <span class="emo">🌲</span>Tree
+        </button>
+        <button class="big-btn btn-orange" onclick="pick('ifs','leaf',this)">
+          <span class="emo">🍁</span>Leaf
+        </button>
+        <button class="big-btn btn-pink" onclick="pick('ifs','coral',this)">
+          <span class="emo">🪸</span>Coral
+        </button>
+      </div>
+    </div>
+
+    <!-- COLORS -->
+    <div>
+      <div class="label">🌈 Pick Colors</div>
+      <div class="color-row">
+        <div class="color-dot active" style="background:linear-gradient(135deg,#001f5b,#e040fb)" onclick="setColor('electric',this)">⚡</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#7f0000,#ffeb3b)" onclick="setColor('fire',this)">🔥</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#001b3a,#80deea)" onclick="setColor('ocean',this)">🌊</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#f06292,#4fc3f7)" onclick="setColor('psychedelic',this)">🌈</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#3e2723,#ffe082)" onclick="setColor('gold',this)">✨</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#004d00,#00ccff)" onclick="setColor('neon',this)">💚</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#4a0080,#ffaaff)" onclick="setColor('candy',this)">🍬</div>
+        <div class="color-dot" style="background:linear-gradient(135deg,#111,#eee)" onclick="setColor('grayscale',this)">🌑</div>
+      </div>
+    </div>
+
+    <!-- RAINBOW MODE -->
+    <div>
+      <div class="label">🎠 Rainbow Mode</div>
+      <button class="big-btn btn-pink" id="cycleBtn" onclick="toggleCycle(this)" style="grid-column:span 2;width:100%;padding:12px">
+        <span class="emo">🌈</span>Auto Rainbow!
+      </button>
+    </div>
+
+    <!-- FUN FACT -->
+    <div class="fun-fact" id="funFact">
+      <span class="wow">🦋 Wow!</span> The butterfly shape is drawn by a tiny dot bouncing around <strong>200,000 times!</strong>
+    </div>
+
+    <!-- MAGIC SLIDER -->
+    <div class="slider-wrap">
+      <div class="slider-label"><span class="emo">🪄</span> Shape Mixer!</div>
+      <input type="range" class="magic-slider" id="magicSlider" min="0" max="100" value="0" oninput="onMagicSlider(this.value)">
+      <div class="slider-hint" id="sliderHint">All 🦋 Butterfly! Slide to morph →</div>
+    </div>
+
+    <!-- SAVE -->
+    <button class="save-btn" onclick="saveAndCelebrate()">📸 Save My Art!</button>
+
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let colorScheme = 'electric', phaseShift = 0;
+let currentMode = 'attractor', currentType = 'lorenz';
+let cycling = false, cycleAnim = null;
+let ptCountScale = 5;
+
+const FACTS = {
+  lorenz:    '🦋 The butterfly shape is drawn by a tiny dot bouncing around <strong>200,000 times!</strong>',
+  clifford:  '🌊 Every single dot in this picture follows a secret math rule. Math can make beautiful art!',
+  dejong:    '🎆 This looks like fireworks but it\'s actually just two simple math sums repeated over and over!',
+  thomas:    '🍀 This shape curls around itself forever — just like a vine growing up a fence! 🌱',
+  fern:      '🌿 Real ferns grow using almost the <strong>same rule</strong> as this math fern. Nature is amazing!',
+  sierpinski:'🔺 This triangle is made of smaller triangles, which are made of even <strong>smaller</strong> triangles — forever!',
+  dragon:    '🐉 Fold a piece of paper in half 8 times, unfold it — you\'ll see this dragon shape!',
+  tree:      '🌲 Trees in real forests grow their branches using rules just like this one!',
+  leaf:      '🍁 Every vein in a real maple leaf follows a pattern just like this!',
+  coral:     '🪸 Coral reefs under the ocean grow in these branching patterns. Aren\'t they pretty?'
+};
+
+// ── COLORS ─────────────────────────────────────────────────────────────────
+function getColor(iter, maxIter, scheme, phase) {
+  if (iter === maxIter) return [0,0,0];
+  let t = (iter/maxIter + phase/360) % 1;
+  if (t < 0) t += 1;
+  switch(scheme) {
+    case 'electric': return [Math.floor(9*(1-t)*t**3*255), Math.min(255,Math.floor(15*(1-t)**2*t**2*255)+t*100), Math.min(255,Math.floor(8.5*(1-t)**3*t*255)+t*200)];
+    case 'fire': return [Math.min(255,t*3*255), Math.min(255,Math.max(0,(t-.33)*3*255)), Math.min(255,Math.max(0,(t-.66)*3*255))];
+    case 'ocean': return [Math.floor(t*30),Math.floor(t*150),Math.floor(50+t*205)];
+    case 'psychedelic': return [Math.floor(Math.sin(t*Math.PI*6)*127+128),Math.floor(Math.sin(t*Math.PI*6+2)*127+128),Math.floor(Math.sin(t*Math.PI*6+4)*127+128)];
+    case 'gold': return [Math.min(255,t*400),Math.min(255,t*280),Math.floor(t*50)];
+    case 'grayscale': { const v=Math.floor(t*255); return [v,v,v]; }
+    case 'neon': return Math.floor(t*10)%2===0?[Math.floor(t*100),Math.floor(t*255),Math.floor(t*200)]:[Math.floor(t*255),Math.floor(t*50),Math.floor(t*150)];
+    case 'candy': return [Math.floor(Math.sin(t*Math.PI*4+1)*110+145),Math.floor(Math.sin(t*Math.PI*4+3)*80+80),Math.floor(Math.sin(t*Math.PI*4+5)*110+145)];
+    default: return [0,0,0];
+  }
+}
+function gc(t){ return getColor(Math.floor(t*99),100,colorScheme,phaseShift); }
+
+// ── RENDER DISPATCH ─────────────────────────────────────────────────────────
+function doRender() {
+  if (currentMode === 'attractor') renderAttractor();
+  else renderIFS();
+}
+
+// ── ATTRACTORS ─────────────────────────────────────────────────────────────
+function renderAttractor() {
+  ctx.fillStyle='#0a0515'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  const w=canvas.width, h=canvas.height, pts=ptCountScale*50000;
+  renderMorphedAttractor(w, h, pts);
+}
+
+function getAttractorPoints(id, pts) {
+  const xs=[], ys=[];
+  if (id === 'lorenz') {
+    let x=0.1,y=0,z=0; const dt=0.005;
+    for(let i=0;i<pts;i++){
+      const dx=10*(y-x),dy=x*(28-z)-y,dz=x*y-(8/3)*z;
+      x+=dx*dt;y+=dy*dt;z+=dz*dt;
+      if(i>1000){xs.push(x);ys.push(z);}
+    }
+  } else if (id === 'clifford') {
+    let x=0,y=0; const a=-1.4,b=1.6,c=1.0,d=0.7;
+    for(let i=0;i<pts;i++){
+      const nx=Math.sin(a*y)+c*Math.cos(a*x), ny=Math.sin(b*x)+d*Math.cos(b*y);
+      x=nx;y=ny; if(i>100){xs.push(x);ys.push(y);}
+    }
+  } else if (id === 'dejong') {
+    let x=0,y=0; const a=-2.0,b=-2.0,c=-1.2,d=2.0;
+    for(let i=0;i<pts;i++){
+      const nx=Math.sin(a*y)-Math.cos(b*x), ny=Math.sin(c*x)-Math.cos(d*y);
+      x=nx;y=ny; if(i>100){xs.push(x);ys.push(y);}
+    }
+  } else if (id === 'thomas') {
+    let x=0.1,y=0,z=0; const dt=0.05,b=0.19;
+    for(let i=0;i<pts;i++){
+      const dx=Math.sin(y)-b*x,dy=Math.sin(z)-b*y,dz=Math.sin(x)-b*z;
+      x+=dx*dt;y+=dy*dt;z+=dz*dt;
+      if(i>500){xs.push(x);ys.push(y);}
+    }
+  }
+  return {xs, ys};
+}
+
+function normalisePoints(xs, ys, w, h) {
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  xs.forEach((v,i)=>{if(v<minX)minX=v;if(v>maxX)maxX=v;if(ys[i]<minY)minY=ys[i];if(ys[i]>maxY)maxY=ys[i];});
+  const sc = Math.min(w*.88/(maxX-minX||1), h*.88/(maxY-minY||1));
+  const offX=(w-(maxX+minX)*sc)/2, offY=(h-(maxY+minY)*sc)/2;
+  return xs.map((x,i)=>({ px: x*sc+offX, py: ys[i]*sc+offY }));
+}
+
+function renderMorphedAttractor(w, h, pts) {
+  const mp = getMorphedAttractorParams();
+  if (!mp || morphT === 0) {
+    // Pure current shape
+    const {xs,ys} = getAttractorPoints(currentType, pts);
+    plotNormalisedPoints(xs, ys, w, h);
+    return;
+  }
+  if (morphT === 1) {
+    const {xs,ys} = getAttractorPoints(mp.toId, pts);
+    plotNormalisedPoints(xs, ys, w, h);
+    return;
+  }
+  // Blend: generate both point sets, normalise each to canvas space, then lerp pixel positions
+  const half = Math.floor(pts / 2);
+  const A = getAttractorPoints(mp.fromId, half);
+  const B = getAttractorPoints(mp.toId, half);
+  const normA = normalisePoints(A.xs, A.ys, w, h);
+  const normB = normalisePoints(B.xs, B.ys, w, h);
+  const t = morphT;
+  const count = Math.min(normA.length, normB.length);
+  const id = ctx.createImageData(w, h); const data = id.data;
+  for (let i = 0; i < count; i++) {
+    const px = Math.floor(lerp(normA[i].px, normB[i].px, t));
+    const py = Math.floor(lerp(normA[i].py, normB[i].py, t));
+    if(px<0||px>=w||py<0||py>=h) continue;
+    const col = gc(i/count);
+    const idx = (py*w+px)*4;
+    data[idx]  =Math.min(255,data[idx]  +col[0]*.6);
+    data[idx+1]=Math.min(255,data[idx+1]+col[1]*.6);
+    data[idx+2]=Math.min(255,data[idx+2]+col[2]*.6);
+    data[idx+3]=255;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function plotNormalisedPoints(xs, ys, w, h) {
+  const norm = normalisePoints(xs, ys, w, h);
+  const id = ctx.createImageData(w,h); const data = id.data;
+  for(let i=0;i<norm.length;i++){
+    const px=Math.floor(norm[i].px),py=Math.floor(norm[i].py);
+    if(px<0||px>=w||py<0||py>=h)continue;
+    const col=gc(i/norm.length);
+    const idx=(py*w+px)*4;
+    data[idx]=Math.min(255,data[idx]+col[0]*.6);
+    data[idx+1]=Math.min(255,data[idx+1]+col[1]*.6);
+    data[idx+2]=Math.min(255,data[idx+2]+col[2]*.6);
+    data[idx+3]=255;
+  }
+  ctx.putImageData(id,0,0);
+}
+
+// ── IFS ────────────────────────────────────────────────────────────────────
+const IFS_SYSTEMS = {
+  fern:{transforms:[{a:0,b:0,c:0,d:.16,e:0,f:0,p:.01},{a:.85,b:.04,c:-.04,d:.85,e:0,f:1.6,p:.85},{a:.2,b:-.26,c:.23,d:.22,e:0,f:1.6,p:.07},{a:-.15,b:.28,c:.26,d:.24,e:0,f:.44,p:.07}]},
+  sierpinski:{transforms:[{a:.5,b:0,c:0,d:.5,e:0,f:0,p:.33},{a:.5,b:0,c:0,d:.5,e:.5,f:0,p:.33},{a:.5,b:0,c:0,d:.5,e:.25,f:.5,p:.34}]},
+  dragon:{transforms:[{a:.5,b:-.5,c:.5,d:.5,e:0,f:0,p:.5},{a:-.5,b:-.5,c:.5,d:-.5,e:1,f:0,p:.5}]},
+  tree:{transforms:[{a:0,b:0,c:0,d:.5,e:0,f:0,p:.05},{a:.42,b:-.42,c:.42,d:.42,e:0,f:.2,p:.4},{a:.42,b:.42,c:-.42,d:.42,e:0,f:.2,p:.4},{a:.1,b:0,c:0,d:.1,e:0,f:.2,p:.15}]},
+  leaf:{transforms:[{a:.14,b:.01,c:0,d:.51,e:-.08,f:-.1,p:.1},{a:.43,b:-.45,c:.52,d:.5,e:1.49,f:-.75,p:.35},{a:.45,b:.47,c:-.49,d:.47,e:-.32,f:-.74,p:.35},{a:.49,b:0,c:0,d:.51,e:.02,f:1.62,p:.2}]},
+  coral:{transforms:[{a:.307692,b:0,c:0,d:.307692,e:.307692,f:.153846,p:.25},{a:.307692,b:0,c:0,d:.307692,e:.461538,f:.769231,p:.25},{a:.307692,b:0,c:0,d:.307692,e:.153846,f:.384615,p:.25},{a:.307692,b:0,c:0,d:.307692,e:.538462,f:.384615,p:.25}]}
+};
+
+function renderIFS(){
+  ctx.fillStyle='#0a0515'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  const w=canvas.width,h=canvas.height;
+  const morphedTransforms = getMorphedIFSTransforms();
+  const transforms = morphedTransforms || IFS_SYSTEMS[currentType].transforms;
+  const pts=ptCountScale*20000;
+  let x=0,y=0; const xs=[],ys=[];
+  const cumP=[]; let cp=0;
+  transforms.forEach(t=>{cp+=t.p;cumP.push(cp);});
+  for(let i=0;i<pts;i++){
+    const r=Math.random(); let t;
+    for(let j=0;j<cumP.length;j++){if(r<=cumP[j]){t=transforms[j];break;}}
+    if(!t) t=transforms[transforms.length-1];
+    const nx=t.a*x+t.b*y+t.e,ny=t.c*x+t.d*y+t.f;
+    x=nx;y=ny; if(i>20){xs.push(x);ys.push(y);}
+  }
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  xs.forEach((v,i)=>{if(v<minX)minX=v;if(v>maxX)maxX=v;if(ys[i]<minY)minY=ys[i];if(ys[i]>maxY)maxY=ys[i];});
+  const sc=Math.min(w*.88/(maxX-minX||1),h*.88/(maxY-minY||1));
+  const offX=(w-(maxX+minX)*sc)/2;
+  const offY=h-(h-(maxY+minY)*sc)/2-10;
+  const id=ctx.createImageData(w,h); const data=id.data;
+  for(let i=0;i<xs.length;i++){
+    const px=Math.floor(xs[i]*sc+offX),py=Math.floor(offY-ys[i]*sc);
+    if(px<0||px>=w||py<0||py>=h)continue;
+    const t=i/xs.length; const[r,g,b]=gc(t);
+    const idx=(py*w+px)*4;
+    data[idx]=Math.min(255,data[idx]+r*.75);
+    data[idx+1]=Math.min(255,data[idx+1]+g*.75);
+    data[idx+2]=Math.min(255,data[idx+2]+b*.75);
+    data[idx+3]=255;
+  }
+  ctx.putImageData(id,0,0);
+}
+
+// ── UI ACTIONS ─────────────────────────────────────────────────────────────
+function pick(mode, type, btn) {
+  currentMode = mode;
+  currentType = type;
+  // deactivate all big-btns
+  document.querySelectorAll('.big-btn').forEach(b => {
+    if(b.id !== 'cycleBtn') b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  // fun fact
+  document.getElementById('funFact').innerHTML = '<span class="wow">Did you know?</span> ' + FACTS[type];
+  // reset slider for new shape
+  resetSliderParam();
+  // pop
+  btn.classList.remove('popped'); void btn.offsetWidth; btn.classList.add('popped');
+  doRender();
+}
+
+function setColor(scheme, dot) {
+  colorScheme = scheme;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  dot.classList.add('active');
+  doRender();
+}
+
+function toggleCycle(btn) {
+  cycling = !cycling;
+  btn.classList.toggle('active', cycling);
+  if (cycling) {
+    btn.querySelector('.emo').textContent = '⏹';
+    btn.childNodes[btn.childNodes.length-1].textContent = 'Stop Rainbow!';
+    startCycle();
+  } else {
+    btn.querySelector('.emo').textContent = '🌈';
+    btn.childNodes[btn.childNodes.length-1].textContent = 'Auto Rainbow!';
+    stopCycle();
+  }
+}
+function startCycle() {
+  if(cycleAnim) return;
+  let last = null;
+  function step(ts) {
+    if(!cycling) return;
+    if(last) { phaseShift = (phaseShift + 3*(ts-last)/100) % 360; doRender(); }
+    last = ts; cycleAnim = requestAnimationFrame(step);
+  }
+  cycleAnim = requestAnimationFrame(step);
+}
+function stopCycle() { if(cycleAnim){cancelAnimationFrame(cycleAnim);cycleAnim=null;} }
+
+function saveAndCelebrate() {
+  // Save
+  const l = document.createElement('a');
+  l.download = 'my_magic_art.png';
+  l.href = canvas.toDataURL();
+  l.click();
+  // Confetti!
+  burst();
+}
+
+function burst() {
+  const wrap = document.createElement('div');
+  wrap.className = 'confetti-wrap';
+  const colors = ['#ff88dd','#88eeff','#aaffaa','#ffee66','#ff6644','#bb88ff'];
+  for(let i=0;i<40;i++){
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random()*100+'%';
+    p.style.top = '-10px';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDelay = Math.random()*0.6+'s';
+    p.style.animationDuration = (0.8+Math.random()*0.8)+'s';
+    p.style.width = p.style.height = (8+Math.random()*10)+'px';
+    p.style.borderRadius = Math.random()>.5?'50%':'2px';
+    wrap.appendChild(p);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(()=>wrap.remove(), 2000);
+}
+
+// ── MORPH SLIDER ────────────────────────────────────────────────────────────
+// Each attractor shape is defined by its params. Sliding blends from current → next.
+
+const ATTRACTOR_SHAPES = [
+  { id:'lorenz',   label:'🦋 Butterfly', next:'🌊 Ocean',     params:{sigma:10, rho:28,  beta:2.667} },
+  { id:'clifford', label:'🌊 Ocean',     next:'🎆 Fireworks', params:{a:-1.4, b:1.6, c:1.0,  d:0.7} },
+  { id:'dejong',   label:'🎆 Fireworks', next:'🍀 Clover',    params:{a:-2.0, b:-2.0, c:-1.2, d:2.0} },
+  { id:'thomas',   label:'🍀 Clover',    next:'🦋 Butterfly', params:{b:0.19} },
+];
+
+const IFS_SHAPES = [
+  { id:'fern',      label:'🌿 Fern',      next:'🔺 Triangles' },
+  { id:'sierpinski',label:'🔺 Triangles', next:'🐉 Dragon'    },
+  { id:'dragon',    label:'🐉 Dragon',    next:'🌲 Tree'       },
+  { id:'tree',      label:'🌲 Tree',      next:'🍁 Leaf'       },
+  { id:'leaf',      label:'🍁 Leaf',      next:'🪸 Coral'      },
+  { id:'coral',     label:'🪸 Coral',     next:'🌿 Fern'       },
+];
+
+let morphT = 0; // 0 = full current shape, 1 = full next shape
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function getMorphedAttractorParams() {
+  const curShape = ATTRACTOR_SHAPES.find(s => s.id === currentType);
+  if (!curShape) return null;
+  const nextIdx = (ATTRACTOR_SHAPES.indexOf(curShape) + 1) % ATTRACTOR_SHAPES.length;
+  const nextShape = ATTRACTOR_SHAPES[nextIdx];
+  const t = morphT;
+
+  if (curShape.id === 'lorenz') {
+    // morph lorenz → clifford: blend by running both and mixing points
+    return { fromId: 'lorenz', toId: 'clifford', t };
+  } else if (curShape.id === 'clifford') {
+    return { fromId: 'clifford', toId: 'dejong', t };
+  } else if (curShape.id === 'dejong') {
+    return { fromId: 'dejong', toId: 'thomas', t };
+  } else if (curShape.id === 'thomas') {
+    return { fromId: 'thomas', toId: 'lorenz', t };
+  }
+  return null;
+}
+
+function getMorphedIFSTransforms() {
+  const curIdx = IFS_SHAPES.findIndex(s => s.id === currentType);
+  if (curIdx < 0) return null;
+  const nextIdx = (curIdx + 1) % IFS_SHAPES.length;
+  const curSys = IFS_SYSTEMS[IFS_SHAPES[curIdx].id].transforms;
+  const nextSys = IFS_SYSTEMS[IFS_SHAPES[nextIdx].id].transforms;
+  const t = morphT;
+  // Pad to same length by repeating last transform
+  const len = Math.max(curSys.length, nextSys.length);
+  const result = [];
+  for (let i = 0; i < len; i++) {
+    const c = curSys[Math.min(i, curSys.length-1)];
+    const n = nextSys[Math.min(i, nextSys.length-1)];
+    result.push({
+      a: lerp(c.a, n.a, t), b: lerp(c.b, n.b, t),
+      c: lerp(c.c, n.c, t), d: lerp(c.d, n.d, t),
+      e: lerp(c.e, n.e, t), f: lerp(c.f, n.f, t),
+      p: lerp(c.p, n.p, t)
+    });
+  }
+  // Renormalize probabilities
+  const pSum = result.reduce((s,r)=>s+r.p, 0);
+  result.forEach(r => r.p /= pSum);
+  return result;
+}
+
+function onMagicSlider(val) {
+  morphT = parseFloat(val) / 100;
+  updateSliderHint();
+  doRender();
+}
+
+function updateSliderHint() {
+  if (currentMode === 'attractor') {
+    const cur = ATTRACTOR_SHAPES.find(s => s.id === currentType);
+    if (!cur) return;
+    const pct = Math.round(morphT * 100);
+    if (pct === 0) {
+      document.getElementById('sliderHint').textContent = `All ${cur.label}!`;
+    } else if (pct === 100) {
+      document.getElementById('sliderHint').textContent = `Now it's ${cur.next}!`;
+    } else {
+      document.getElementById('sliderHint').textContent = `${cur.label} → ${cur.next}  ✨`;
+    }
+  } else {
+    const cur = IFS_SHAPES.find(s => s.id === currentType);
+    if (!cur) return;
+    const pct = Math.round(morphT * 100);
+    if (pct === 0) {
+      document.getElementById('sliderHint').textContent = `All ${cur.label}!`;
+    } else if (pct === 100) {
+      document.getElementById('sliderHint').textContent = `Now it's ${cur.next}!`;
+    } else {
+      document.getElementById('sliderHint').textContent = `${cur.label} → ${cur.next}  ✨`;
+    }
+  }
+}
+
+function resetSliderParam() {
+  morphT = 0;
+  document.getElementById('magicSlider').value = 0;
+  updateSliderHint();
+}
+
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 220;
+  canvas.height = rect.height;
+  doRender();
+}
+
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
